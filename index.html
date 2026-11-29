@@ -374,15 +374,27 @@ to{
 const phonicAudio = new Audio();  
 const lesson = {
  1:[
+     [
+        { fonik: "s" }, 
+        { fonik: "a" }, 
+        { fonik: "t" }
+     ],
+     [ 
+        { fonik: "i" }, 
+        { fonik: "p" },
+        { fonik: "n" }
+     ],
      ["sit","tap","pin","ant","nap"],
      ["tan","sit","pat","pin","tap"],
      ["pat","sit","tap","pin","tan"]
-   ],
+  ],
  2:[
+
      ["cap","cat","cut","kid","cop"],
      ["kit","cot","cup","can","cat"]
    ],
- 3:[
+    3:[
+
      ["ram","hop","cut","hen","dad"],
      ["dig","cot","hat","mam","den"]
    ] 
@@ -730,70 +742,131 @@ async function playAction(word,row){
 
 }
     
- async function readWord(wordDiv, word){
-    isReading = true;  
-    const myToken = lessonToken;
-    const letters = wordDiv.querySelectorAll(".letter");
-    const hand = document.createElement("div");
-    hand.className = "pointer";
-    hand.textContent = "☝"; 
-    letters[0].appendChild(hand);
-    await delay(700);
-   for(let i=1;i<letters.length;i++){
-     letters[i].appendChild(hand);
-     letters[i].classList.add("active");
-     await playPhonic(word[i-1]);
-     if(myToken !== lessonToken) return;  
-     await delay(1200);
-    if(myToken !== lessonToken) return;   
-     letters[i].classList.remove("active");
-    }
-     hand.remove();
+async function readWord(wordDiv, entry){
 
-    await delay(500);
+const isFonik = typeof entry === "object";
+const word = isFonik ? entry.fonik : entry;
 
-    letters.forEach(l => {
+isReading = true;
 
-        l.classList.add("done");
+const myToken = lessonToken;
+const letters = wordDiv.querySelectorAll(".letter");
 
-    });
+const hand = document.createElement("div");
+hand.className = "pointer";
+hand.textContent = "☝";
 
-    speak(word);
-  if(myToken !== lessonToken) return;  
+letters[0].appendChild(hand);
 
-    wordDiv.dataset.word = word;
-     await playAction(word, wordDiv);
-wordDiv.addEventListener("click",()=>{
-       if(isReading) return;
-        replayWord(wordDiv, word);
+await delay(700);
 
-    });    
-await delay(500);
-     isReading = false;
+if(isFonik){
+
+    // Один фонетический звук
+    hand.remove();
+    letters[1].appendChild(hand);
+
+    letters[1].classList.add("active");
+
+    await playPhonic(word);
+
     if(myToken !== lessonToken) return;
-    
-    showNextWord();
 
-}
+    await delay(1200);
 
-async function replayWord(wordDiv, word){
+    if(myToken !== lessonToken) return;
 
-    const letters = wordDiv.querySelectorAll(".letter");
+    letters[1].classList.remove("active");
 
-    const hand = document.createElement("div");
+} else {
 
-    hand.className = "pointer";
-
-    hand.textContent = "☝";
-
-    letters[0].appendChild(hand);
-
-    await delay(500);
-
+    // Прежнее чтение обычного слова
     for(let i=1;i<letters.length;i++){
 
         letters[i].appendChild(hand);
+        letters[i].classList.add("active");
 
+        await playPhonic(word[i-1]);
+
+        if(myToken !== lessonToken) return;
+
+        await delay(1200);
+
+        if(myToken !== lessonToken) return;
+
+        letters[i].classList.remove("active");
+    }
+}
+
+hand.remove();
+
+await delay(500);
+
+letters.forEach(l=>{
+    l.classList.add("done");
+});
+
+if(!isFonik){
+    speak(word);
+}
+
+if(myToken !== lessonToken) return;
+
+wordDiv.dataset.word = word;
+
+// Действия и картинки оставляем обычным словам
+
+await playAction(word, wordDiv);
+
+
+wordDiv.addEventListener("click",()=>{
+    if(isReading) return;
+    replayWord(wordDiv, entry);
+});
+
+await delay(500);
+
+isReading = false;
+
+if(myToken !== lessonToken) return;
+
+showNextWord();
+}
+
+async function replayWord(wordDiv, entry){
+
+const isFonik = typeof entry === "object";
+const word = isFonik ? entry.fonik : entry;
+
+const letters = wordDiv.querySelectorAll(".letter");
+
+const hand = document.createElement("div");
+hand.className = "pointer";
+hand.textContent = "☝";
+
+letters[0].appendChild(hand);
+
+await delay(500);
+
+if(isFonik){
+
+    hand.remove();
+    letters[1].appendChild(hand);
+
+    letters[1].classList.add("active");
+
+    await playPhonic(word);
+
+    await delay(300);
+
+    letters[1].classList.remove("active");
+
+} else {
+
+    // Прежнее повторное чтение слова
+    for(let i=1;i<letters.length;i++){
+
+        letters[i].appendChild(hand);
         letters[i].classList.add("active");
 
         await playPhonic(word[i-1]);
@@ -802,79 +875,77 @@ async function replayWord(wordDiv, word){
 
         letters[i].classList.remove("active");
     }
+}
 
-    hand.remove();
+hand.remove();
 
-    await delay(300);
+await delay(300);
 
+if(!isFonik){
     speak(word);
 }
-function createWord(word){
-
-    const row = document.createElement("div");
-
-    row.className = "wordRow";
-
-    const wordDiv = document.createElement("div");
-
-    wordDiv.className = "word";
-
-    // невидимая первая буква
-    const hidden = document.createElement("span");
-
-    hidden.className = "letter hidden";
-
-    hidden.textContent = "x";
-
-    wordDiv.appendChild(hidden);
-
-    [...word].forEach(ch=>{
-
-        const span = document.createElement("span");
-
-        span.className = "letter";
-
-        span.textContent = ch;
-
-        wordDiv.appendChild(span);
-
-    });
-
-    const icon = document.createElement("img");
-
-    icon.className = "actionIcon";
-
-    row.appendChild(wordDiv);
-
-    row.appendChild(icon);
-
-    return row;
 }
+
+    
+function createWord(entry){
+
+const text = typeof entry === "object" ? entry.fonik : entry;
+
+const row = document.createElement("div");
+row.className = "wordRow";
+
+const wordDiv = document.createElement("div");
+wordDiv.className = "word";
+
+// невидимая первая буква
+const hidden = document.createElement("span");
+hidden.className = "letter hidden";
+hidden.textContent = "x";
+wordDiv.appendChild(hidden);
+
+[...text].forEach(ch=>{
+    const span = document.createElement("span");
+    span.className = "letter";
+    span.textContent = ch;
+    wordDiv.appendChild(span);
+});
+
+const icon = document.createElement("img");
+icon.className = "actionIcon";
+
+row.appendChild(wordDiv);
+row.appendChild(icon);
+
+return row;
+}
+
+    
 
 function showNextWord(){
 
-   if(currentWord >= words.length){
+if(currentWord >= words.length){
 
     eraseBtn.style.display = "block";
 
     return;
 }
 
-    if(board.children.length >= 5){
+if(board.children.length >= 5){
 
-        board.removeChild(board.firstElementChild);
-    }
-
-    const word = words[currentWord];
-
-    const wordDiv = createWord(word);
-
-    board.appendChild(wordDiv);
-
-    currentWord++;
-
-    readWord(wordDiv, word);
+    board.removeChild(board.firstElementChild);
 }
+
+const entry = words[currentWord];
+
+const wordDiv = createWord(entry);
+
+board.appendChild(wordDiv);
+
+currentWord++;
+
+readWord(wordDiv, entry);
+}
+
 function createDust(element, count = 50){
 const rect =
     element.getBoundingClientRect();
@@ -1105,4 +1176,5 @@ if ("serviceWorker" in navigator) {
 </script>  
 </body>
 </html>
+
 
